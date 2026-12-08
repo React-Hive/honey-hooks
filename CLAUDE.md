@@ -15,6 +15,7 @@ them: keep hooks small, dependency-light and safe under React StrictMode.
 ```bash
 pnpm test              # vitest, single run (watch is disabled in vitest.config.ts)
 pnpm build             # webpack -> dist/ (ESM + CJS + dev CJS + .d.ts)
+pnpm typecheck         # tsc --noEmit, specs included
 pnpm clean             # rm -rf dist coverage
 ```
 
@@ -100,7 +101,8 @@ Hooks build on each other; most of the stack rests on `useHoneyLatest` and `useH
   `LICENSE` are copied into `dist/`.
 - Type declarations come from `tsconfig.build.json`, which extends `tsconfig.json` and excludes
   `__tests__`.
-- `prepublishOnly` runs `clean && test && build` — a failing test blocks publish.
+- `prepublishOnly` runs `clean && typecheck && test && build` — a type error or a failing test blocks
+  publish. The jest-dom matchers are typed through `@testing-library/jest-dom/vitest` in `tsconfig.json`.
 - **Publishing is triggered by pushing to the `release` branch** (`.github/workflows/publish.yml`),
   not by tags. `main` is the development branch.
 - Release commits follow `<version> - <description of the change>`, with the version in
