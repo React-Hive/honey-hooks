@@ -14,18 +14,20 @@ them: keep hooks small, dependency-light and safe under React StrictMode.
 
 ```bash
 pnpm test              # vitest, single run (watch is disabled in vitest.config.ts)
-pnpm build             # webpack -> dist/ (ESM + CJS + dev CJS + .d.ts)
+pnpm build             # vite + tsc -> dist/ (ESM + CJS + dev CJS + .d.ts)
 pnpm typecheck         # tsc --noEmit, specs included
+pnpm lint              # oxlint
+pnpm format            # oxfmt, writes; `pnpm format:check` only reports
 pnpm clean             # rm -rf dist coverage
 ```
 
 Run a single file or test: `pnpm test src/__tests__/use-honey-drag.spec.ts` / `pnpm test -t "name"`.
 Type-check the library itself with `tsc --noEmit -p tsconfig.build.json` (it leaves the specs out).
 
-There is an `eslint.config.mjs` (`@eslint/js` recommended, typescript-eslint `strict`,
-eslint-plugin-react recommended) but **no lint script** — invoke ESLint directly. There is **no
-react-hooks plugin**, so dependency arrays are not checked: review every one by hand. Prettier:
-`printWidth: 100`, single quotes, semicolons, `arrowParens: avoid`.
+`.oxlintrc.json` names every rule and turns the categories off, so an upgrade of Oxlint brings none
+of its own. It names **no react-hooks rule**, so dependency arrays are not checked: review every one
+by hand. Oxfmt (`.oxfmtrc.json`): `printWidth: 100`, single quotes, semicolons,
+`arrowParens: avoid`; Markdown is laid out by hand and ignored. Neither runs on a release.
 
 pnpm only; `pnpm-workspace.yaml` allows esbuild's build script. CI publishes with Node 22.
 
@@ -96,11 +98,12 @@ Hooks build on each other; most of the stack rests on `useHoneyLatest` and `useH
 
 ## Build & release
 
-- `webpack.config.mjs` emits three bundles from `src/index.ts`: `dist/index.mjs` (ESM),
-  `dist/index.cjs` (CJS), `dist/index.dev.cjs` (development CJS), plus source maps. `README.md` and
-  `LICENSE` are copied into `dist/`.
-- Type declarations come from `tsconfig.build.json`, which extends `tsconfig.json` and excludes
-  `__tests__`.
+- `vite.config.ts` emits three bundles from `src/index.ts` in two runs, in this order: `vite build`
+  empties `dist/` and writes `index.mjs` (ESM) and `index.cjs` (CJS), then
+  `vite build --mode development` adds `index.dev.cjs`; all with source maps. `react` is external,
+  the other dependencies are bundled. `pnpm build` then copies `README.md` and `LICENSE` into `dist/`.
+- Vite checks no types: the build's `tsc --project tsconfig.build.json` step does, and it writes the
+  declarations alone, without `__tests__`. TypeScript is 7, the native compiler.
 - `prepublishOnly` runs `clean && typecheck && test && build` — a type error or a failing test blocks
   publish. The jest-dom matchers are typed through `@testing-library/jest-dom/vitest` in `tsconfig.json`.
 - **Publishing is triggered by pushing to the `release` branch** (`.github/workflows/publish.yml`),

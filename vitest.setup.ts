@@ -16,5 +16,5 @@ if (typeof Touch === 'undefined') {
       rotationAngle: 0,
       force: 1,
     };
-  } as any;
+  } as unknown as typeof Touch;
 }
